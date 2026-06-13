@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Profile — ConnectHub{% endblock %}
+{% block nav_profile %}active{% endblock %}
+{% block extra_head %}
+<style>
+  .profile-banner {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    border-radius: 20px; padding: 36px;
+    display: flex; align-items: center; gap: 28px;
+    margin-bottom: 28px;
+    box-shadow: 0 8px 32px rgba(79,70,229,0.2);
+    position: relative; overflow: hidden;
+  }
+  .profile-banner::before { content:'';position:absolute;top:-80px;right:-80px;width:260px;height:260px;background:rgba(255,255,255,0.06);border-radius:50%; }
+  .profile-avatar-wrap { position: relative; cursor: pointer; flex-shrink: 0; }
+  .profile-avatar { width: 88px; height: 88px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 800; border: 3px solid rgba(255,255,255,0.4); overflow: hidden; color: #fff; }
+  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-overlay { position: absolute; inset: 0; border-radius: 50%; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; font-size: 1.3rem; }
+  .profile-avatar-wrap:hover .avatar-overlay { display: flex; }
+  .profile-meta h2 { font-size: 1.7rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .profile-meta .email { color: rgba(255,255,255,0.75); font-size: 0.92rem; }
+  .profile-meta .joined { color: rgba(255,255,255,0.55); font-size: 0.8rem; margin-top: 4px; }
+
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .section-card { background: #fff; border: 1.5px solid #e0e7ff; border-radius: 16px; padding: 28px; box-shadow: 0 2px 10px rgba(79,70,229,0.05); }
+  .section-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 20px; color: #1e1b4b; display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1.5px solid #f0f4ff; }
+  .btn-save { width: 100%; padding: 12px; justify-content: center; margin-top: 8px; }
+  .success-msg { background: #dcfce7; border: 1.5px solid #86efac; color: #15803d; padding: 10px 14px; border-radius: 8px; font-size: 0.87rem; margin-bottom: 16px; display: none; font-weight: 500; }
+  .error-msg { background: #fee2e2; border: 1.5px solid #fca5a5; color: #dc2626; padding: 10px 14px; border-radius: 8px; font-size: 0.87rem; margin-bottom: 16px; display: none; }
+  .security-card { background: #fff; border: 1.5px solid #e0e7ff; border-radius: 16px; padding: 28px; margin-top: 20px; box-shadow: 0 2px 10px rgba(79,70,229,0.05); }
+  .security-card h3 { font-size: 1rem; font-weight: 700; color: #1e1b4b; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1.5px solid #f0f4ff; display: flex; align-items: center; gap: 8px; }
+  .security-item { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #f5f7ff; }
+  .security-item:last-child { border-bottom: none; }
+  .security-icon { width: 40px; height: 40px; background: #eef2ff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .security-info .label { font-weight: 600; font-size: 0.9rem; color: #1e1b4b; }
+  .security-info .desc { color: #9ca3af; font-size: 0.78rem; margin-top: 2px; }
+  @media (max-width: 768px) { .profile-banner { flex-direction: column; text-align: center; } .profile-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>👤 My Profile</h1>
+  <p>Manage your account settings and security preferences</p>
+</div>
+
+<div class="profile-banner">
+  <div class="profile-avatar-wrap" onclick="document.getElementById('avatar-input').click()">
+    <div class="profile-avatar" id="profile-avatar"></div>
+    <div class="avatar-overlay">📷</div>
+    <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+  </div>
+  <div class="profile-meta">
+    <h2 id="ph-username">Loading…</h2>
+    <div class="email" id="ph-email"></div>
+    <div class="joined" id="ph-joined"></div>
+  </div>
+</div>
+
+<div class="profile-grid">
+  <div class="section-card">
+    <h3>✏️ Edit Profile</h3>
+    <div class="success-msg" id="profile-success">✓ Profile updated successfully!</div>
+    <div class="error-msg" id="profile-error"></div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input type="text" id="edit-username" class="form-control">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Bio</label>
+      <textarea id="edit-bio" class="form-control" rows="3" placeholder="Tell us about yourself…"></textarea>
+    </div>
+    <button class="btn-primary btn-save" onclick="saveProfile()">Save Changes</button>
+  </div>
+
+  <div class="section-card">
+    <h3>🔒 Change Password</h3>
+    <div class="success-msg" id="pass-success">✓ Password changed successfully!</div>
+    <div class="error-msg" id="pass-error"></div>
+    <div class="form-group">
+      <label class="form-label">Current Password</label>
+      <input type="password" id="old-password" class="form-control" placeholder="Enter current password">
+    </div>
+    <div class="form-group">
+      <label class="form-label">New Password</label>
+      <input type="password" id="new-password" class="form-control" placeholder="Min. 8 characters">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirm New Password</label>
+      <input type="password" id="confirm-password" class="form-control" placeholder="Repeat new password">
+    </div>
+    <button class="btn-primary btn-save" onclick="changePassword()">Change Password</button>
+  </div>
+</div>
+
+<div class="security-card">
+  <h3>🛡️ Security Overview</h3>
+  <div class="security-item">
+    <div class="security-icon">🔐</div>
+    <div class="security-info" style="flex:1">
+      <div class="label">JWT Authentication</div>
+      <div class="desc">Sessions protected with signed JSON Web Tokens (1h access + 7d refresh)</div>
+    </div>
+    <span class="badge badge-success">Active</span>
+  </div>
+  <div class="security-item">
+    <div class="security-icon">🔑</div>
+    <div class="security-info" style="flex:1">
+      <div class="label">Password Hashing</div>
+      <div class="desc">Stored using Django's PBKDF2-SHA256 algorithm</div>
+    </div>
+    <span class="badge badge-success">Enabled</span>
+  </div>
+  <div class="security-item">
+    <div class="security-icon">🛡️</div>
+    <div class="security-info" style="flex:1">
+      <div class="label">CSRF & XSS Protection</div>
+      <div class="desc">All endpoints protected against common web attacks</div>
+    </div>
+    <span class="badge badge-success">Enabled</span>
+  </div>
+  <div class="security-item">
+    <div class="security-icon">🔒</div>
+    <div class="security-info" style="flex:1">
+      <div class="label">WebRTC Encryption</div>
+      <div class="desc">Video & audio streams encrypted via DTLS-SRTP</div>
+    </div>
+    <span class="badge badge-success">Always On</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadProfile() {
+  const res = await api.get('/auth/profile/');
+  if (!res.ok) return;
+  const user = await res.json();
+  Auth.setUser(user);
+  document.getElementById('ph-username').textContent = user.username;
+  document.getElementById('ph-email').textContent = user.email;
+  document.getElementById('ph-joined').textContent = `Joined ${formatDate(user.created_at)}`;
+  document.getElementById('edit-username').value = user.username;
+  document.getElementById('edit-bio').value = user.bio || '';
+  const av = document.getElementById('profile-avatar');
+  if (user.profile_picture) av.innerHTML = `<img src="${user.profile_picture}" alt="">`;
+  else av.textContent = user.username.charAt(0).toUpperCase();
+  initSidebar();
+}
+async function saveProfile() {
+  const username = document.getElementById('edit-username').value.trim();
+  const bio = document.getElementById('edit-bio').value.trim();
+  document.getElementById('profile-success').style.display = 'none';
+  document.getElementById('profile-error').style.display = 'none';
+  const res = await api.patch('/auth/profile/', { username, bio });
+  const data = await res.json();
+  if (res.ok) { Auth.setUser(data); document.getElementById('profile-success').style.display='block'; document.getElementById('ph-username').textContent=data.username; initSidebar(); toast.success('Profile updated!'); }
+  else { const e=document.getElementById('profile-error'); e.textContent=Object.values(data).flat().join(' '); e.style.display='block'; }
+}
+async function changePassword() {
+  const old_password = document.getElementById('old-password').value;
+  const new_password = document.getElementById('new-password').value;
+  const confirm = document.getElementById('confirm-password').value;
+  document.getElementById('pass-success').style.display='none';
+  document.getElementById('pass-error').style.display='none';
+  if (new_password !== confirm) { document.getElementById('pass-error').textContent='Passwords do not match.'; document.getElementById('pass-error').style.display='block'; return; }
+  const res = await api.post('/auth/change-password/', { old_password, new_password });
+  const data = await res.json();
+  if (res.ok) { document.getElementById('pass-success').style.display='block'; ['old-password','new-password','confirm-password'].forEach(id=>document.getElementById(id).value=''); toast.success('Password changed!'); }
+  else { const e=document.getElementById('pass-error'); e.textContent=Object.values(data).flat().join(' '); e.style.display='block'; }
+}
+async function uploadAvatar(input) {
+  const file = input.files[0]; if (!file) return;
+  const fd = new FormData(); fd.append('profile_picture', file);
+  const res = await api.upload('/auth/profile/', fd);
+  if (res.ok) { toast.success('Avatar updated!'); loadProfile(); }
+  else toast.error('Failed to update avatar.');
+}
+loadProfile();
+</script>
+{% endblock %}

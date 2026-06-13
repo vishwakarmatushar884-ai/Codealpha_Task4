@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard — ConnectHub{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block extra_head %}
+<style>
+  .welcome-card {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    border-radius: 20px;
+    padding: 36px;
+    margin-bottom: 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    box-shadow: 0 8px 32px rgba(79,70,229,0.25);
+    position: relative; overflow: hidden;
+  }
+  .welcome-card::before {
+    content: ''; position: absolute; top: -60px; right: -60px;
+    width: 220px; height: 220px;
+    background: rgba(255,255,255,0.07); border-radius: 50%;
+  }
+  .welcome-card::after {
+    content: ''; position: absolute; bottom: -40px; right: 80px;
+    width: 140px; height: 140px;
+    background: rgba(255,255,255,0.05); border-radius: 50%;
+  }
+  .welcome-text h2 { font-size: 1.6rem; color: #fff; margin-bottom: 6px; }
+  .welcome-text p { color: rgba(255,255,255,0.75); font-size: 0.95rem; }
+  .welcome-actions { display: flex; gap: 10px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .btn-white { background: #fff; color: #4f46e5; padding: 10px 22px; border-radius: 9px; border: none; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+  .btn-white:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,0.18); }
+  .btn-white-outline { background: rgba(255,255,255,0.15); color: #fff; padding: 10px 22px; border-radius: 9px; border: 1.5px solid rgba(255,255,255,0.4); font-weight: 600; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; }
+  .btn-white-outline:hover { background: rgba(255,255,255,0.25); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: #fff; border: 1.5px solid #e0e7ff; border-radius: 14px;
+    padding: 20px 22px; transition: all 0.2s;
+    box-shadow: 0 2px 10px rgba(79,70,229,0.06);
+  }
+  .stat-card:hover { border-color: #a5b4fc; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(79,70,229,0.1); }
+  .stat-card .stat-icon { font-size: 1.8rem; margin-bottom: 10px; }
+  .stat-card .stat-num { font-size: 2rem; font-weight: 800; color: #4f46e5; }
+  .stat-card .stat-lbl { color: #6b7280; font-size: 0.82rem; margin-top: 2px; font-weight: 500; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .section-block { background: #fff; border: 1.5px solid #e0e7ff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(79,70,229,0.05); }
+  .section-block-header { padding: 16px 20px; border-bottom: 1.5px solid #f0f4ff; display: flex; align-items: center; justify-content: space-between; }
+  .section-block-header h3 { font-size: 0.95rem; font-weight: 700; color: #1e1b4b; }
+  .section-block-header a { font-size: 0.8rem; color: #4f46e5; text-decoration: none; font-weight: 600; }
+  .section-block-header a:hover { text-decoration: underline; }
+
+  .meeting-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid #f5f7ff;
+    transition: background 0.15s;
+  }
+  .meeting-item:last-child { border-bottom: none; }
+  .meeting-item:hover { background: #fafbff; }
+  .meeting-dot { width: 9px; height: 9px; border-radius: 50%; margin-right: 12px; flex-shrink: 0; }
+  .meeting-dot.active { background: #16a34a; box-shadow: 0 0 6px #86efac; }
+  .meeting-dot.scheduled { background: #4f46e5; }
+  .meeting-dot.ended { background: #d1d5db; }
+  .meeting-info { flex: 1; }
+  .meeting-title { font-weight: 600; font-size: 0.9rem; color: #1e1b4b; }
+  .meeting-meta { font-size: 0.78rem; color: #9ca3af; margin-top: 2px; }
+  .empty-state { padding: 40px; text-align: center; color: #9ca3af; }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 8px; }
+  .empty-state p { font-size: 0.88rem; }
+
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .welcome-card { flex-direction: column; align-items: flex-start; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="welcome-card">
+  <div class="welcome-text">
+    <h2>Good day, <span id="welcome-name">…</span> 👋</h2>
+    <p>Ready to connect? Start a meeting or join an existing one.</p>
+  </div>
+  <div class="welcome-actions">
+    <button class="btn-white" onclick="openModal('new-meeting-modal')">📹 New Meeting</button>
+    <button class="btn-white-outline" onclick="openModal('join-meeting-modal')">🔗 Join Meeting</button>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-icon">📅</div>
+    <div class="stat-num" id="stat-total">—</div>
+    <div class="stat-lbl">Total Meetings</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">⏰</div>
+    <div class="stat-num" id="stat-upcoming">—</div>
+    <div class="stat-lbl">Upcoming</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">📂</div>
+    <div class="stat-num" id="stat-files">—</div>
+    <div class="stat-lbl">Shared Files</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">✅</div>
+    <div class="stat-num" id="stat-ended">—</div>
+    <div class="stat-lbl">Completed</div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="section-block">
+    <div class="section-block-header">
+      <h3>⏰ Upcoming Meetings</h3>
+      <a href="/history/">View all →</a>
+    </div>
+    <div id="upcoming-list">
+      <div class="empty-state"><div class="empty-icon">📅</div><p>No upcoming meetings</p></div>
+    </div>
+  </div>
+  <div class="section-block">
+    <div class="section-block-header">
+      <h3>🕐 Recent Meetings</h3>
+      <a href="/history/">View all →</a>
+    </div>
+    <div id="recent-list">
+      <div class="empty-state"><div class="empty-icon">📋</div><p>No recent meetings</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- New Meeting Modal -->
+<div class="modal-overlay" id="new-meeting-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📹 New Meeting</h3>
+      <button class="modal-close" onclick="closeModal('new-meeting-modal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Meeting Title</label>
+      <input type="text" id="meeting-title" class="form-control" placeholder="e.g. Team Standup">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description (optional)</label>
+      <textarea id="meeting-desc" class="form-control" rows="2" placeholder="What's this meeting about?"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Date & Time</label>
+      <input type="datetime-local" id="meeting-time" class="form-control">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn-secondary" onclick="closeModal('new-meeting-modal')" style="flex:1;justify-content:center">Cancel</button>
+      <button class="btn-primary" onclick="createMeeting()" style="flex:1;justify-content:center">Create Meeting</button>
+    </div>
+  </div>
+</div>
+
+<!-- Join Meeting Modal -->
+<div class="modal-overlay" id="join-meeting-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🔗 Join Meeting</h3>
+      <button class="modal-close" onclick="closeModal('join-meeting-modal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Room ID or Invite Link</label>
+      <input type="text" id="join-room-id" class="form-control" placeholder="Paste room ID or full link here">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn-secondary" onclick="closeModal('join-meeting-modal')" style="flex:1;justify-content:center">Cancel</button>
+      <button class="btn-primary" onclick="joinMeetingFromDash()" style="flex:1;justify-content:center">Join Now</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const user = Auth.getUser();
+if (user) document.getElementById('welcome-name').textContent = user.username;
+
+async function loadDashboard() {
+  try {
+    const [recentRes, upcomingRes, filesRes] = await Promise.all([
+      api.get('/meetings/recent/'),
+      api.get('/meetings/upcoming/'),
+      api.get('/files/'),
+    ]);
+    const recent = await recentRes.json();
+    const upcoming = await upcomingRes.json();
+    const files = await filesRes.json();
+    document.getElementById('stat-total').textContent = recent.length || 0;
+    document.getElementById('stat-upcoming').textContent = upcoming.length || 0;
+    document.getElementById('stat-files').textContent = files.length || 0;
+    document.getElementById('stat-ended').textContent = recent.filter(m => m.status === 'ended').length || 0;
+    renderMeetingList('upcoming-list', upcoming, true);
+    renderMeetingList('recent-list', recent, false);
+  } catch(e) { console.error(e); }
+}
+
+function renderMeetingList(containerId, meetings, isUpcoming) {
+  const el = document.getElementById(containerId);
+  if (!meetings.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">${isUpcoming ? '📅' : '📋'}</div><p>No meetings yet</p></div>`;
+    return;
+  }
+  el.innerHTML = meetings.slice(0, 5).map(m => `
+    <div class="meeting-item">
+      <div class="meeting-dot ${m.status}"></div>
+      <div class="meeting-info">
+        <div class="meeting-title">${m.title}</div>
+        <div class="meeting-meta">${formatDateTime(m.start_time)}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge badge-${m.status === 'active' ? 'success' : m.status === 'scheduled' ? 'info' : 'warning'}">${m.status}</span>
+        <button class="btn-primary" style="padding:5px 14px;font-size:0.78rem" onclick="joinMeeting('${m.room_id}')">
+          ${m.status === 'active' ? '▶ Join' : '📹 Open'}
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function createMeeting() {
+  const title = document.getElementById('meeting-title').value.trim();
+  const description = document.getElementById('meeting-desc').value.trim();
+  const start_time = document.getElementById('meeting-time').value;
+  if (!title || !start_time) { toast.error('Title and time are required.'); return; }
+  const res = await api.post('/meetings/', { title, description, start_time: new Date(start_time).toISOString() });
+  const data = await res.json();
+  if (res.ok) { closeModal('new-meeting-modal'); toast.success('Meeting created!'); window.location.href = `/meeting/${data.room_id}/`; }
+  else toast.error('Failed to create meeting.');
+}
+
+async function joinMeeting(roomId) {
+  const res = await api.post(`/meetings/room/${roomId}/join/`, {});
+  if (res.ok) window.location.href = `/meeting/${roomId}/`;
+  else toast.error('Could not join meeting.');
+}
+
+function joinMeetingFromDash() {
+  let val = document.getElementById('join-room-id').value.trim();
+  if (!val) { toast.error('Please enter a Room ID or link.'); return; }
+  const match = val.match(/[0-9a-f-]{36}/i);
+  if (match) val = match[0];
+  joinMeeting(val);
+}
+
+const now = new Date(); now.setMinutes(now.getMinutes() + 5);
+document.getElementById('meeting-time').value = now.toISOString().slice(0, 16);
+loadDashboard();
+</script>
+{% endblock %}

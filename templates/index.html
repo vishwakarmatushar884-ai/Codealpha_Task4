@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% load static %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<title>ConnectHub — Real-Time Communication Platform</title>
+<style>
+  body { overflow-x: hidden; background: #f0f4ff; }
+  .landing-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 16px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1.5px solid #e0e7ff;
+    box-shadow: 0 2px 16px rgba(79,70,229,0.07);
+  }
+  .landing-logo { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 800; text-decoration: none; color: #4f46e5; }
+  .logo-badge { width: 38px; height: 38px; background: linear-gradient(135deg, #4f46e5, #6366f1); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
+  .nav-links { display: flex; align-items: center; gap: 8px; }
+
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 120px 24px 80px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, #f0f4ff 0%, #e8edff 40%, #f5f0ff 100%);
+  }
+  .hero-blob1 { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%); top: -100px; left: -100px; pointer-events: none; }
+  .hero-blob2 { position: absolute; width: 500px; height: 500px; background: radial-gradient(circle, rgba(167,139,250,0.1) 0%, transparent 70%); bottom: -50px; right: -50px; pointer-events: none; }
+  .hero-content { position: relative; max-width: 820px; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #eef2ff; border: 1.5px solid #c7d2fe;
+    color: #4f46e5; padding: 6px 16px; border-radius: 20px;
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 0.5px;
+    margin-bottom: 28px;
+  }
+  .hero h1 {
+    font-size: clamp(2.6rem, 6vw, 4.5rem);
+    font-weight: 900; line-height: 1.1;
+    letter-spacing: -2px; margin-bottom: 24px;
+    color: #1e1b4b;
+  }
+  .hero h1 .gradient-text {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed, #a855f7);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p { font-size: 1.15rem; color: #4b5563; margin-bottom: 40px; max-width: 580px; margin-left: auto; margin-right: auto; line-height: 1.8; }
+  .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .hero-actions .btn-primary { padding: 14px 36px; font-size: 1rem; }
+  .hero-actions .btn-secondary { padding: 14px 36px; font-size: 1rem; }
+
+  .stats-section { padding: 56px 48px; background: #ffffff; border-top: 1.5px solid #e0e7ff; border-bottom: 1.5px solid #e0e7ff; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; max-width: 900px; margin: 0 auto; text-align: center; }
+  .stat-value { font-size: 2.6rem; font-weight: 900; background: linear-gradient(135deg, #4f46e5, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-label { color: #6b7280; font-size: 0.88rem; margin-top: 4px; font-weight: 500; }
+
+  .features-section { padding: 80px 48px; max-width: 1200px; margin: 0 auto; }
+  .section-header { text-align: center; margin-bottom: 52px; }
+  .section-header h2 { font-size: 2.2rem; font-weight: 800; margin-bottom: 12px; color: #1e1b4b; }
+  .section-header p { color: #6b7280; font-size: 1rem; }
+  .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .feature-card {
+    background: #ffffff;
+    border: 1.5px solid #e0e7ff;
+    border-radius: 16px;
+    padding: 32px;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 12px rgba(79,70,229,0.06);
+  }
+  .feature-card:hover { border-color: #a5b4fc; transform: translateY(-4px); box-shadow: 0 16px 40px rgba(79,70,229,0.13); }
+  .feature-icon { font-size: 2.5rem; margin-bottom: 16px; }
+  .feature-card h3 { font-size: 1.1rem; margin-bottom: 10px; color: #1e1b4b; }
+  .feature-card p { color: #6b7280; font-size: 0.88rem; line-height: 1.7; }
+
+  .cta-section {
+    padding: 80px 48px; text-align: center;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    margin: 40px 48px;
+    border-radius: 24px;
+  }
+  .cta-section h2 { font-size: 2.2rem; font-weight: 800; margin-bottom: 12px; color: #fff; }
+  .cta-section p { color: rgba(255,255,255,0.8); margin-bottom: 32px; font-size: 1rem; }
+  .cta-section .btn-white { background: #fff; color: #4f46e5; padding: 14px 40px; border-radius: 10px; border: none; font-weight: 700; font-size: 1rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); transition: all 0.2s; }
+  .cta-section .btn-white:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+
+  footer { padding: 28px 48px; border-top: 1.5px solid #e0e7ff; text-align: center; color: #9ca3af; font-size: 0.85rem; background: #fff; }
+
+  @media (max-width: 768px) {
+    .landing-nav { padding: 14px 20px; }
+    .features-section { padding: 48px 20px; }
+    .features-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .cta-section { margin: 20px; padding: 48px 24px; }
+  }
+</style>
+</head>
+<body>
+<nav class="landing-nav">
+  <a href="/" class="landing-logo">
+    <div class="logo-badge">🔗</div>
+    ConnectHub
+  </a>
+  <div class="nav-links">
+    <a href="/login/" class="btn-secondary" style="padding:8px 20px;font-size:0.88rem">Sign In</a>
+    <a href="/register/" class="btn-primary" style="padding:8px 20px;font-size:0.88rem">Get Started Free</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-blob1"></div>
+  <div class="hero-blob2"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">✨ Real-time collaboration platform</div>
+    <h1>Collaborate, communicate, and <span class="gradient-text">create in real time</span></h1>
+    <p>ConnectHub brings your team together with HD video conferencing, real-time chat, collaborative whiteboards, and seamless file sharing — all in one place.</p>
+    <div class="hero-actions">
+      <a href="/register/" class="btn-primary">🚀 Start for Free</a>
+      <a href="/login/" class="btn-secondary">Sign In →</a>
+    </div>
+  </div>
+</section>
+
+<div class="stats-section">
+  <div class="stats-grid">
+    <div><div class="stat-value">HD</div><div class="stat-label">Video Quality</div></div>
+    <div><div class="stat-value">∞</div><div class="stat-label">Meeting Rooms</div></div>
+    <div><div class="stat-value">&lt;50ms</div><div class="stat-label">Latency</div></div>
+    <div><div class="stat-value">100%</div><div class="stat-label">Encrypted</div></div>
+  </div>
+</div>
+
+<section class="features-section">
+  <div class="section-header">
+    <h2>Everything your team needs</h2>
+    <p>Built for modern teams who need to move fast and stay connected.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📹</div>
+      <h3>HD Video Conferencing</h3>
+      <p>Crystal-clear video calls powered by WebRTC. Multi-participant support with auto quality adjustment.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💬</div>
+      <h3>Real-Time Chat</h3>
+      <p>Instant messaging inside every meeting room. Emoji support, typing indicators, and message history.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🖥️</div>
+      <h3>Screen Sharing</h3>
+      <p>Share your entire screen or a specific window with one click. All participants see updates instantly.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">✏️</div>
+      <h3>Collaborative Whiteboard</h3>
+      <p>Draw, annotate, and ideate together on a shared canvas. Full undo/redo, colors, brushes, instant sync.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📂</div>
+      <h3>File Sharing</h3>
+      <p>Drag and drop PDFs, images, documents, and more. Share files directly inside your meeting.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔒</div>
+      <h3>Enterprise Security</h3>
+      <p>JWT authentication, end-to-end encryption, CSRF protection, and XSS filtering built in.</p>
+    </div>
+  </div>
+</section>
+
+<div style="padding: 0 0 60px;">
+  <div class="cta-section">
+    <h2>Ready to connect?</h2>
+    <p>Join your team and start collaborating on ConnectHub today.</p>
+    <a href="/register/" class="btn-white">Create Free Account →</a>
+  </div>
+</div>
+
+<footer>© 2024 ConnectHub · Built with Django, WebRTC & Channels · Portfolio Project</footer>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  if (Auth.isLoggedIn()) window.location.href = '/dashboard/';
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% load static %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<title>Whiteboard — ConnectHub</title>
+<style>
+  body { overflow: hidden; height: 100vh; display: flex; flex-direction: column; background: #f0f4ff; }
+  .wb-header {
+    background: #fff; border-bottom: 1.5px solid #e0e7ff;
+    padding: 11px 20px; display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0; box-shadow: 0 2px 8px rgba(79,70,229,0.06);
+  }
+  .wb-header h1 { font-size: 1rem; font-weight: 700; color: #1e1b4b; display: flex; align-items: center; gap: 8px; }
+  .wb-body { flex: 1; display: flex; overflow: hidden; }
+  .wb-toolbar {
+    width: 68px; background: #fff; border-right: 1.5px solid #e0e7ff;
+    display: flex; flex-direction: column; align-items: center; padding: 14px 8px; gap: 7px;
+    box-shadow: 2px 0 8px rgba(79,70,229,0.04);
+  }
+  .tool-btn {
+    width: 46px; height: 46px; border: 1.5px solid #e0e7ff; border-radius: 11px;
+    background: #f8f9ff; color: #6b7280; font-size: 1.15rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .tool-btn:hover { background: #eef2ff; border-color: #a5b4fc; color: #4f46e5; }
+  .tool-btn.active { background: #4f46e5; border-color: #4f46e5; color: #fff; box-shadow: 0 3px 10px rgba(79,70,229,0.3); }
+  .tool-separator { width: 36px; height: 1.5px; background: #e0e7ff; margin: 3px 0; border-radius: 2px; }
+  .size-slider { width: 46px; -webkit-appearance: none; appearance: none; height: 4px; background: #e0e7ff; border-radius: 2px; outline: none; }
+  .size-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: #4f46e5; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 6px rgba(79,70,229,0.4); }
+  .canvas-area { flex: 1; position: relative; overflow: hidden; background: #ffffff; }
+  canvas { display: block; cursor: crosshair; touch-action: none; }
+  .color-palette { display: flex; flex-direction: column; gap: 5px; }
+  .color-swatch { width: 30px; height: 30px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: transform 0.1s, border-color 0.1s; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+  .color-swatch:hover { transform: scale(1.15); }
+  .color-swatch.active { border-color: #4f46e5; transform: scale(1.1); box-shadow: 0 2px 8px rgba(79,70,229,0.3); }
+  .color-custom { width: 30px; height: 30px; border-radius: 8px; border: 2px solid #e0e7ff; cursor: pointer; overflow: hidden; background: linear-gradient(135deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff); }
+  .color-custom input[type=color] { width: 200%; height: 200%; margin: -50%; border: none; outline: none; cursor: pointer; opacity: 0; }
+  .wb-status { padding: 7px 14px; background: #fff; border-top: 1.5px solid #e0e7ff; font-size: 0.75rem; color: #9ca3af; display: flex; gap: 20px; font-weight: 500; }
+  .wb-status .connected { color: #16a34a; font-weight: 600; }
+  .wb-status .disconnected { color: #dc2626; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wb-header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="javascript:history.back()" style="color:#6b7280;text-decoration:none;font-size:1.2rem;padding:4px 8px;border-radius:8px;background:#f0f4ff;border:1.5px solid #e0e7ff" title="Back">←</a>
+    <h1>✏️ Collaborative Whiteboard</h1>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn-secondary" style="padding:7px 16px;font-size:0.82rem" onclick="downloadCanvas()">⬇ Save Image</button>
+    <button class="btn-danger" style="padding:7px 16px;font-size:0.82rem" onclick="clearBoard()">🗑 Clear All</button>
+  </div>
+</div>
+
+<div class="wb-body">
+  <div class="wb-toolbar">
+    <button class="tool-btn active" id="tool-pencil" onclick="setTool('pencil')" title="Pencil">✏️</button>
+    <button class="tool-btn" id="tool-brush" onclick="setTool('brush')" title="Brush">🖌️</button>
+    <button class="tool-btn" id="tool-eraser" onclick="setTool('eraser')" title="Eraser">🧹</button>
+    <div class="tool-separator"></div>
+    <button class="tool-btn" id="tool-line" onclick="setTool('line')" title="Line">╱</button>
+    <button class="tool-btn" id="tool-rect" onclick="setTool('rect')" title="Rectangle">▭</button>
+    <button class="tool-btn" id="tool-circle" onclick="setTool('circle')" title="Circle">○</button>
+    <div class="tool-separator"></div>
+    <input type="range" class="size-slider" id="size-slider" min="1" max="40" value="4" title="Brush Size">
+    <div class="tool-separator"></div>
+    <div class="color-palette">
+      <div class="color-swatch active" style="background:#1e1b4b" onclick="setColor('#1e1b4b')" data-color="#1e1b4b"></div>
+      <div class="color-swatch" style="background:#4f46e5" onclick="setColor('#4f46e5')" data-color="#4f46e5"></div>
+      <div class="color-swatch" style="background:#16a34a" onclick="setColor('#16a34a')" data-color="#16a34a"></div>
+      <div class="color-swatch" style="background:#dc2626" onclick="setColor('#dc2626')" data-color="#dc2626"></div>
+      <div class="color-swatch" style="background:#d97706" onclick="setColor('#d97706')" data-color="#d97706"></div>
+      <div class="color-swatch" style="background:#0891b2" onclick="setColor('#0891b2')" data-color="#0891b2"></div>
+      <div class="color-custom" title="Custom color">
+        <input type="color" id="custom-color" value="#1e1b4b" onchange="setColor(this.value)">
+      </div>
+    </div>
+    <div class="tool-separator"></div>
+    <button class="tool-btn" onclick="undo()" title="Undo">↩</button>
+    <button class="tool-btn" onclick="redo()" title="Redo">↪</button>
+  </div>
+  <div class="canvas-area" id="canvas-area">
+    <canvas id="whiteboard"></canvas>
+  </div>
+</div>
+
+<div class="wb-status">
+  <span id="wb-tool-label">Tool: Pencil</span>
+  <span id="wb-color-label">Color: #1e1b4b</span>
+  <span id="wb-size-label">Size: 4px</span>
+  <span id="wb-status-dot" class="connected">● Connected</span>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  requireAuth();
+  const ROOM_ID = window.location.pathname.split('/').filter(Boolean).filter(s=>s!=='whiteboard').join('');
+  const token = Auth.getTokens().access;
+  const canvas = document.getElementById('whiteboard');
+  const ctx = canvas.getContext('2d');
+  const area = document.getElementById('canvas-area');
+
+  let tool = 'pencil', color = '#1e1b4b', size = 4;
+  let drawing = false, startX = 0, startY = 0;
+  let history = [], redoStack = [], currentPath = [];
+  let snapshot = null, ws = null;
+
+  function resizeCanvas() {
+    const imgData = canvas.toDataURL();
+    canvas.width = area.offsetWidth;
+    canvas.height = area.offsetHeight;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0);
+    img.src = imgData;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function setTool(t) {
+    tool = t;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tool-${t}`)?.classList.add('active');
+    canvas.style.cursor = t === 'eraser' ? 'cell' : 'crosshair';
+    document.getElementById('wb-tool-label').textContent = `Tool: ${t.charAt(0).toUpperCase()+t.slice(1)}`;
+  }
+
+  function setColor(c) {
+    color = c;
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('active', s.dataset.color === c));
+    document.getElementById('custom-color').value = c;
+    document.getElementById('wb-color-label').textContent = `Color: ${c}`;
+  }
+
+  document.getElementById('size-slider').addEventListener('input', function() {
+    size = parseInt(this.value);
+    document.getElementById('wb-size-label').textContent = `Size: ${size}px`;
+  });
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+  }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', endDraw);
+  canvas.addEventListener('mouseleave', endDraw);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); startDraw(e); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); draw(e); }, { passive: false });
+  canvas.addEventListener('touchend', endDraw);
+
+  function startDraw(e) {
+    drawing = true;
+    const pos = getPos(e);
+    startX = pos.x; startY = pos.y;
+    currentPath = [{ x: pos.x, y: pos.y }];
+    ctx.beginPath(); ctx.moveTo(pos.x, pos.y);
+    if (['rect','line','circle'].includes(tool)) snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  }
+
+  function draw(e) {
+    if (!drawing) return;
+    const pos = getPos(e);
+    ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+      ctx.lineTo(pos.x, pos.y); ctx.stroke();
+    } else if (tool === 'pencil' || tool === 'brush') {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = color;
+      if (tool === 'brush') ctx.lineWidth = size * 2.5;
+      ctx.lineTo(pos.x, pos.y); ctx.stroke();
+      currentPath.push({ x: pos.x, y: pos.y });
+    } else if (snapshot) {
+      ctx.putImageData(snapshot, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = color; ctx.beginPath();
+      if (tool === 'line') { ctx.moveTo(startX, startY); ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
+      else if (tool === 'rect') { ctx.strokeRect(startX, startY, pos.x-startX, pos.y-startY); }
+      else if (tool === 'circle') {
+        const rx=Math.abs(pos.x-startX)/2, ry=Math.abs(pos.y-startY)/2;
+        ctx.ellipse((startX+pos.x)/2,(startY+pos.y)/2,rx,ry,0,0,Math.PI*2); ctx.stroke();
+      }
+    }
+  }
+
+  function endDraw(e) {
+    if (!drawing) return;
+    drawing = false;
+    ctx.globalCompositeOperation = 'source-over';
+    const pos = e.changedTouches ? getPos(e.changedTouches[0]) : getPos(e);
+    const action = { type:'draw', tool, color, size, path:currentPath, startX, startY, endX:pos.x, endY:pos.y };
+    history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    redoStack = [];
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(action));
+    currentPath = []; snapshot = null;
+  }
+
+  function undo() {
+    if (history.length < 2) {
+      ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      redoStack.push(history.pop()); return;
+    }
+    redoStack.push(history.pop());
+    ctx.putImageData(history[history.length-1], 0, 0);
+  }
+  function redo() {
+    if (!redoStack.length) return;
+    const s = redoStack.pop(); ctx.putImageData(s, 0, 0); history.push(s);
+  }
+  function clearBoard() {
+    if (!confirm('Clear the whiteboard for everyone?')) return;
+    history=[]; redoStack=[];
+    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    if (ws && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({ type:'clear' }));
+  }
+  function downloadCanvas() {
+    const a = document.createElement('a');
+    a.download = `whiteboard-${Date.now()}.png`;
+    a.href = canvas.toDataURL('image/png'); a.click();
+  }
+
+  function replayAction(action) {
+    if (action.type !== 'draw') return;
+    ctx.globalCompositeOperation = action.tool==='eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = action.tool==='eraser' ? 'rgba(0,0,0,1)' : action.color;
+    ctx.lineWidth = action.tool==='brush' ? action.size*2.5 : action.size;
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    if (action.path && action.path.length > 1) {
+      ctx.beginPath(); ctx.moveTo(action.path[0].x, action.path[0].y);
+      action.path.slice(1).forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
+    } else if (action.tool==='line') {
+      ctx.beginPath(); ctx.moveTo(action.startX,action.startY); ctx.lineTo(action.endX,action.endY); ctx.stroke();
+    } else if (action.tool==='rect') {
+      ctx.strokeRect(action.startX,action.startY,action.endX-action.startX,action.endY-action.startY);
+    } else if (action.tool==='circle') {
+      const rx=Math.abs(action.endX-action.startX)/2, ry=Math.abs(action.endY-action.startY)/2;
+      ctx.beginPath(); ctx.ellipse((action.startX+action.endX)/2,(action.startY+action.endY)/2,rx,ry,0,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.globalCompositeOperation='source-over';
+  }
+
+  function connectWS() {
+    const wsBase = `${location.protocol==='https:'?'wss':'ws'}://${location.host}`;
+    ws = new WebSocket(`${wsBase}/ws/whiteboard/${ROOM_ID}/?token=${token}`);
+    const statusEl = document.getElementById('wb-status-dot');
+    ws.onopen = () => { statusEl.textContent='● Connected'; statusEl.className='connected'; };
+    ws.onclose = () => { statusEl.textContent='○ Disconnected'; statusEl.className='disconnected'; setTimeout(connectWS, 3000); };
+    ws.onmessage = evt => {
+      const data = JSON.parse(evt.data);
+      if (data.type==='history') {
+        ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+        data.actions.forEach(replayAction);
+      } else if (data.type==='draw') { replayAction(data.action); }
+      else if (data.type==='clear') { ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height); }
+    };
+  }
+  connectWS();
+</script>
+</body>
+</html>

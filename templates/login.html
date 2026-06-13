@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% load static %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<title>Sign In — ConnectHub</title>
+<style>
+  body {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px;
+    background: linear-gradient(160deg, #f0f4ff 0%, #e8edff 50%, #f5f0ff 100%);
+  }
+  .auth-split { display: flex; width: 100%; max-width: 900px; min-height: 560px; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 64px rgba(79,70,229,0.18); }
+  .auth-left {
+    flex: 1; background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    padding: 48px 40px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .auth-left-logo { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 1.3rem; font-weight: 800; }
+  .auth-left-logo .logo-badge { width: 38px; height: 38px; background: rgba(255,255,255,0.2); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+  .auth-left h2 { font-size: 1.9rem; font-weight: 800; color: #fff; margin-bottom: 12px; line-height: 1.2; }
+  .auth-left p { color: rgba(255,255,255,0.75); font-size: 0.95rem; line-height: 1.7; }
+  .auth-features { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+  .auth-feature { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,0.9); font-size: 0.88rem; font-weight: 500; }
+  .auth-feature-icon { width: 32px; height: 32px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .auth-right { width: 420px; background: #ffffff; padding: 48px 40px; display: flex; flex-direction: column; justify-content: center; }
+  .auth-right h2 { font-size: 1.7rem; font-weight: 800; margin-bottom: 6px; color: #1e1b4b; }
+  .auth-right .subtitle { color: #6b7280; font-size: 0.92rem; margin-bottom: 32px; }
+  .auth-footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 0.88rem; }
+  .auth-footer a { color: #4f46e5; text-decoration: none; font-weight: 600; }
+  .btn-submit { width: 100%; padding: 13px; font-size: 1rem; justify-content: center; margin-top: 8px; }
+  .error-msg { background: #fee2e2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 11px 14px; color: #dc2626; font-size: 0.88rem; margin-bottom: 18px; display: none; }
+  @media (max-width: 700px) {
+    .auth-left { display: none; }
+    .auth-right { width: 100%; padding: 36px 24px; }
+    .auth-split { border-radius: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="auth-split">
+  <div class="auth-left">
+    <div class="auth-left-logo">
+      <div class="logo-badge">🔗</div> ConnectHub
+    </div>
+    <div>
+      <h2>Welcome back to your workspace</h2>
+      <p>Sign in to access your meetings, files, and collaborative tools.</p>
+      <div class="auth-features">
+        <div class="auth-feature"><div class="auth-feature-icon">📹</div> HD Video Conferencing</div>
+        <div class="auth-feature"><div class="auth-feature-icon">✏️</div> Collaborative Whiteboard</div>
+        <div class="auth-feature"><div class="auth-feature-icon">💬</div> Real-Time Chat</div>
+        <div class="auth-feature"><div class="auth-feature-icon">📂</div> File Sharing</div>
+      </div>
+    </div>
+    <div style="color:rgba(255,255,255,0.5);font-size:0.78rem">© 2024 ConnectHub</div>
+  </div>
+  <div class="auth-right">
+    <h2>Sign in</h2>
+    <p class="subtitle">Enter your credentials to continue</p>
+    <div class="error-msg" id="error-msg"></div>
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <input type="email" id="email" class="form-control" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" id="password" class="form-control" placeholder="Enter your password" autocomplete="current-password">
+    </div>
+    <button class="btn-primary btn-submit" id="login-btn">Sign In →</button>
+    <div class="auth-footer">
+      Don't have an account? <a href="/register/">Create one →</a>
+    </div>
+  </div>
+</div>
+<div id="toast-container" class="toast-container"></div>
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  if (Auth.isLoggedIn()) window.location.href = '/dashboard/';
+  async function login() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl = document.getElementById('error-msg');
+    const btn = document.getElementById('login-btn');
+    if (!email || !password) { errEl.textContent = 'Please fill in all fields.'; errEl.style.display = 'block'; return; }
+    btn.textContent = 'Signing in…'; btn.disabled = true; errEl.style.display = 'none';
+    try {
+      const res = await fetch('/api/auth/login/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+      const data = await res.json();
+      if (res.ok) {
+        Auth.setTokens(data.tokens); Auth.setUser(data.user);
+        toast.success('Welcome back, ' + data.user.username + '!');
+        setTimeout(() => window.location.href = '/dashboard/', 500);
+      } else {
+        errEl.textContent = data.error || 'Invalid credentials.'; errEl.style.display = 'block';
+        btn.textContent = 'Sign In →'; btn.disabled = false;
+      }
+    } catch(e) { errEl.textContent = 'Connection error.'; errEl.style.display = 'block'; btn.textContent = 'Sign In →'; btn.disabled = false; }
+  }
+  document.getElementById('login-btn').addEventListener('click', login);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+</script>
+</body>
+</html>

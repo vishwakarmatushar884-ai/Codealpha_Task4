@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Files — ConnectHub{% endblock %}
+{% block nav_files %}active{% endblock %}
+{% block extra_head %}
+<style>
+  .upload-zone {
+    border: 2.5px dashed #c7d2fe; border-radius: 16px; padding: 52px;
+    text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 24px;
+    background: #fafbff;
+  }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: #4f46e5; background: #eef2ff; }
+  .upload-zone .icon { font-size: 3.2rem; margin-bottom: 14px; }
+  .upload-zone h3 { font-size: 1.1rem; font-weight: 700; color: #1e1b4b; margin-bottom: 6px; }
+  .upload-zone p { color: #6b7280; font-size: 0.9rem; }
+  .upload-zone .hint { font-size: 0.76rem; color: #9ca3af; margin-top: 8px; background: #f0f4ff; display: inline-block; padding: 3px 12px; border-radius: 20px; }
+  .progress-bar { width: 100%; height: 5px; background: #e0e7ff; border-radius: 3px; overflow: hidden; margin-bottom: 20px; display: none; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #4f46e5, #7c3aed); border-radius: 3px; transition: width 0.3s; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .filter-btn { padding: 6px 16px; border-radius: 20px; border: 1.5px solid #e0e7ff; background: #fff; color: #6b7280; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+  .filter-btn.active, .filter-btn:hover { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  .search-box { flex: 1; max-width: 280px; }
+  .files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .file-card {
+    background: #fff; border: 1.5px solid #e0e7ff; border-radius: 14px; padding: 20px;
+    transition: all 0.2s; box-shadow: 0 2px 8px rgba(79,70,229,0.05);
+  }
+  .file-card:hover { border-color: #a5b4fc; transform: translateY(-3px); box-shadow: 0 8px 24px rgba(79,70,229,0.12); }
+  .file-icon-wrap { width: 52px; height: 52px; background: #eef2ff; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 14px; }
+  .file-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; word-break: break-word; color: #1e1b4b; }
+  .file-meta { font-size: 0.76rem; color: #9ca3af; line-height: 1.7; }
+  .file-actions { display: flex; gap: 6px; margin-top: 14px; }
+  .empty-state { text-align: center; padding: 60px; color: #9ca3af; grid-column: 1/-1; }
+  .empty-state .empty-icon { font-size: 3.5rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📁 Shared Files</h1>
+  <p>Upload, manage, and share files across your meetings</p>
+</div>
+
+<div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+  <div class="icon">☁️</div>
+  <h3>Drop files here or click to upload</h3>
+  <p>Share documents, presentations, and images with your team</p>
+  <div class="hint">PDF · DOCX · PPTX · XLSX · Images · ZIP &nbsp;·&nbsp; Max 50MB per file</div>
+  <input type="file" id="file-input" multiple accept=".pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.gif,.zip" style="display:none" onchange="uploadFiles(this.files)">
+</div>
+<div class="progress-bar" id="upload-progress">
+  <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+</div>
+
+<div class="filters">
+  <input type="text" class="form-control search-box" placeholder="🔍 Search files…" id="search-input" oninput="filterFiles()">
+  <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+  <button class="filter-btn" onclick="setFilter('.pdf',this)">📄 PDF</button>
+  <button class="filter-btn" onclick="setFilter('.docx',this)">📝 Word</button>
+  <button class="filter-btn" onclick="setFilter('.pptx',this)">📊 Slides</button>
+  <button class="filter-btn" onclick="setFilter('.xlsx',this)">📈 Excel</button>
+  <button class="filter-btn" onclick="setFilter('image',this)">🖼 Images</button>
+  <button class="filter-btn" onclick="setFilter('.zip',this)">📦 ZIP</button>
+</div>
+
+<div class="files-grid" id="files-grid">
+  <div class="empty-state"><div class="empty-icon">📂</div><p>No files yet. Upload your first file above!</p></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allFiles = [], activeFilter = 'all';
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); uploadFiles(e.dataTransfer.files); });
+
+async function uploadFiles(files) {
+  for (const file of files) {
+    const ext = '.'+file.name.split('.').pop().toLowerCase();
+    if (!['.pdf','.docx','.pptx','.xlsx','.png','.jpg','.jpeg','.gif','.zip'].includes(ext)) { toast.error(`File type ${ext} not allowed.`); continue; }
+    if (file.size > 52428800) { toast.error(`${file.name} exceeds 50MB.`); continue; }
+    const progress = document.getElementById('upload-progress');
+    const fill = document.getElementById('progress-fill');
+    progress.style.display='block'; fill.style.width='0%';
+    let prog=0;
+    const pi = setInterval(()=>{ prog=Math.min(prog+Math.random()*15,90); fill.style.width=prog+'%'; },200);
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const res = await api.upload('/files/upload/', fd);
+      clearInterval(pi); fill.style.width='100%';
+      if (res.ok) { toast.success(`${file.name} uploaded!`); await loadFiles(); }
+      else toast.error(`Failed to upload ${file.name}.`);
+    } catch(e) { clearInterval(pi); toast.error('Upload failed.'); }
+    setTimeout(()=>{ progress.style.display='none'; fill.style.width='0%'; },1000);
+  }
+}
+
+async function loadFiles() {
+  const res = await api.get('/files/');
+  if (res.ok) { allFiles = await res.json(); filterFiles(); }
+}
+
+function setFilter(type, btn) {
+  activeFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); filterFiles();
+}
+
+function filterFiles() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const imageExts=['.png','.jpg','.jpeg','.gif'];
+  const filtered = allFiles.filter(f => {
+    if (q && !f.original_name.toLowerCase().includes(q)) return false;
+    if (activeFilter==='all') return true;
+    if (activeFilter==='image') return imageExts.includes(f.file_type);
+    return f.file_type===activeFilter;
+  });
+  renderFiles(filtered);
+}
+
+function renderFiles(files) {
+  const grid = document.getElementById('files-grid');
+  if (!files.length) { grid.innerHTML=`<div class="empty-state"><div class="empty-icon">🔍</div><p>No files found.</p></div>`; return; }
+  grid.innerHTML = files.map(f=>`
+    <div class="file-card" id="file-${f.id}">
+      <div class="file-icon-wrap">${getFileIcon(f.file_type)}</div>
+      <div class="file-name">${f.original_name}</div>
+      <div class="file-meta">
+        ${formatFileSize(f.file_size)}<br>
+        By <strong>${f.uploader_detail?.username||'Unknown'}</strong><br>
+        ${formatDate(f.uploaded_at)}
+      </div>
+      <div class="file-actions">
+        <a href="/api/files/${f.id}/download/" class="btn-primary" style="padding:6px 14px;font-size:0.78rem;text-decoration:none;flex:1;justify-content:center" download>⬇ Download</a>
+        <button class="btn-secondary" style="padding:6px 11px;font-size:0.78rem" onclick="copyToClipboard('${location.origin}/api/files/${f.id}/download/')" title="Copy link">🔗</button>
+        <button class="btn-danger" style="padding:6px 10px;font-size:0.78rem" onclick="deleteFile(${f.id})" title="Delete">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+async function deleteFile(id) {
+  if (!confirm('Delete this file?')) return;
+  const res = await api.delete(`/files/${id}/delete/`);
+  if (res.ok || res.status===204) { toast.success('File deleted.'); document.getElementById(`file-${id}`)?.remove(); allFiles=allFiles.filter(f=>f.id!==id); }
+  else toast.error('Could not delete file.');
+}
+
+loadFiles();
+</script>
+{% endblock %}
